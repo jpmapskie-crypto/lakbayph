@@ -1,0 +1,9 @@
+# Rename this file to `key.properties` and fill in the real values.
+# DO NOT commit `key.properties` or the .jks file to version control.
+#
+# Generate a keystore with:
+#   keytool -genkey -v -keystore lakbayph-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias lakbayph
+storePassword=changeme
+keyPassword=changeme
+keyAlias=lakbayph
+storeFile=../lakbayph-release.jks
