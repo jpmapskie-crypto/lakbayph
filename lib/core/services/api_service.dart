@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
@@ -107,6 +108,9 @@ class ApiService {
 
   void _ensureOk(http.Response res) {
     if (res.statusCode < 200 || res.statusCode >= 300) {
+      debugPrint(
+          'ApiService HTTP ${res.statusCode} ${res.request?.method} '
+          '${res.request?.url}: ${res.body}');
       throw ApiException(res.statusCode, res.body);
     }
   }

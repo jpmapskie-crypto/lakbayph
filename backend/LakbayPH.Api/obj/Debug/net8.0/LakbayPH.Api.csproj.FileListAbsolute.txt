@@ -144,3 +144,4 @@ D:\.Net Projects 2025\lakbayph\backend\LakbayPH.Api\obj\Debug\net8.0\refint\Lakb
 D:\.Net Projects 2025\lakbayph\backend\LakbayPH.Api\obj\Debug\net8.0\LakbayPH.Api.pdb
 D:\.Net Projects 2025\lakbayph\backend\LakbayPH.Api\obj\Debug\net8.0\LakbayPH.Api.genruntimeconfig.cache
 D:\.Net Projects 2025\lakbayph\backend\LakbayPH.Api\obj\Debug\net8.0\ref\LakbayPH.Api.dll
+D:\.Net Projects 2025\lakbayph\backend\LakbayPH.Api\obj\Debug\net8.0\LakbayPH.Api.sourcelink.json

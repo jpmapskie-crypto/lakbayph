@@ -32,8 +32,9 @@ class PlacesStore extends ChangeNotifier {
     notifyListeners();
     try {
       _places = await ApiService.instance.getNearbyPlaces();
-    } catch (e) {
+    } catch (e, st) {
       _error = e;
+      debugPrint('PlacesStore.load failed: $e\n$st');
     } finally {
       _loading = false;
       notifyListeners();

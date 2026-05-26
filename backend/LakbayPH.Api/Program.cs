@@ -50,8 +50,18 @@ app.MapGet("/", () => Results.Redirect("/swagger"));
 // Seed database
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<LakbayPH.Api.Data.AppDbContext>();
-    await LakbayPH.Api.Data.DbSeeder.SeedAsync(db);
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<LakbayPH.Api.Data.AppDbContext>();
+        logger.LogInformation("Applying migrations and seeding database...");
+        await LakbayPH.Api.Data.DbSeeder.SeedAsync(db);
+        logger.LogInformation("Database seed complete.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "An error occurred while seeding the database.");
+    }
 }
 
 app.Run();

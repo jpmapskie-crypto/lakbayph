@@ -23,8 +23,9 @@ class TripsStore extends ChangeNotifier {
     notifyListeners();
     try {
       _trips = await ApiService.instance.getTrips();
-    } catch (e) {
+    } catch (e, st) {
       _error = e;
+      debugPrint('TripsStore.load failed: $e\n$st');
     } finally {
       _loading = false;
       notifyListeners();

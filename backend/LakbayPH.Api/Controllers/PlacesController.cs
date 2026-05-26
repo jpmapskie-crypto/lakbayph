@@ -9,7 +9,12 @@ namespace LakbayPH.Api.Controllers;
 public class PlacesController : ControllerBase
 {
     private readonly IPlaceService _service;
-    public PlacesController(IPlaceService service) => _service = service;
+    private readonly IReviewService _reviewService;
+    public PlacesController(IPlaceService service, IReviewService reviewService)
+    {
+        _service = service;
+        _reviewService = reviewService;
+    }
 
     [HttpGet("nearby")]
     public async Task<ActionResult<IReadOnlyList<Place>>> Nearby(
@@ -26,12 +31,15 @@ public class PlacesController : ControllerBase
         return p is null ? NotFound() : Ok(p);
     }
 
+    [HttpGet("{id}/reviews")]
+    public async Task<ActionResult<IReadOnlyList<Review>>> ListReviews(string id) =>
+        Ok(await _reviewService.GetForPlaceAsync(id));
+
     [HttpPost("{id}/reviews")]
-    public ActionResult<Review> AddReview(string id, [FromBody] Review review)
+    public async Task<ActionResult<Review>> AddReview(string id, [FromBody] Review review)
     {
-        review.Id = Guid.NewGuid().ToString("N")[..8];
         review.PlaceId = id;
-        review.CreatedAt = DateTime.UtcNow;
-        return Created($"/api/places/{id}/reviews/{review.Id}", review);
+        var created = await _reviewService.CreateAsync(review);
+        return Created($"/api/places/{id}/reviews/{created.Id}", created);
     }
 }

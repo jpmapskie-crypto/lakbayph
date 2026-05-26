@@ -179,7 +179,7 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-  void _complete(BuildContext context) async {
+  Future<void> _complete(BuildContext context) async {
     await context.read<AppState>().markOnboarded();
     if (context.mounted) context.go('/home');
   }

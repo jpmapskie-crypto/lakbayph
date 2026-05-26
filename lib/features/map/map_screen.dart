@@ -14,7 +14,6 @@ import '../../core/services/directions_service.dart';
 import '../../core/services/location_service.dart';
 import '../../core/state/places_store.dart';
 import '../../core/widgets/comfort_score_pill.dart';
-import '../../core/widgets/map_pin_marker.dart';
 import '../../core/widgets/place_thumbnail.dart';
 import '../../data/models/place.dart';
 

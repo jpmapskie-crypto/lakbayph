@@ -23,8 +23,9 @@ class ReviewsStore extends ChangeNotifier {
     notifyListeners();
     try {
       _reviews = await ApiService.instance.getReviews();
-    } catch (e) {
+    } catch (e, st) {
       _error = e;
+      debugPrint('ReviewsStore.load failed: $e\n$st');
     } finally {
       _loading = false;
       notifyListeners();
