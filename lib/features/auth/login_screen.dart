@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
@@ -185,6 +186,21 @@ class LoginScreen extends StatelessWidget {
   }
 
   Future<void> _signInWithGoogle(BuildContext context) async {
+    if (kIsWeb) {
+      // On web, google_sign_in requires a configured OAuth client ID via the
+      // <meta name="google-signin-client_id"> tag in web/index.html. Until
+      // that's provisioned, fall back to onboarding-only auth so the demo flow
+      // continues to work without throwing in the browser console.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Web Google Sign-In not configured. Continuing as guest.',
+          ),
+        ),
+      );
+      await _complete(context);
+      return;
+    }
     try {
       final GoogleSignInAccount? account = await GoogleSignIn().signIn();
       if (account != null) {

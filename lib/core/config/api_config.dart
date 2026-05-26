@@ -1,9 +1,9 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 /// API endpoint configuration.
 ///
 /// - Android emulator: use 10.0.2.2 to access host loopback.
-/// - iOS simulator / desktop: localhost.
+/// - iOS simulator / desktop / web: localhost.
 /// - Physical device or production: replace with deployed API URL.
 class ApiConfig {
   ApiConfig._();
@@ -16,7 +16,9 @@ class ApiConfig {
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     // Android emulator points to host machine via 10.0.2.2
-    if (Platform.isAndroid) return 'http://10.0.2.2:5080';
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:5080';
+    }
     return 'http://localhost:5080';
   }
 }
