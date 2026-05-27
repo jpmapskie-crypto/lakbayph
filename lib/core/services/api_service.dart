@@ -108,36 +108,32 @@ class ApiService {
 
   // ---- Auth ------------------------------------------------------------
 
-  Future<AppUser> register({
-    required String email,
-    required String password,
-    String? name,
-  }) async {
+  /// Signs in by username only (no password). Creates the account on first
+  /// use, granting the default trip-plan credit allowance.
+  Future<AppUser> signIn(String username) async {
     final res = await _client
         .post(
-          _u('/api/auth/register'),
+          _u('/api/auth/sign-in'),
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'email': email,
-            'password': password,
-            if (name != null) 'name': name,
-          }),
+          body: jsonEncode({'username': username}),
         )
         .timeout(_timeout);
     _ensureOk(res);
     return AppUser.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
-  Future<AppUser> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<AppUser> getMe(String id) async {
+    final res = await _client.get(_u('/api/auth/me/$id')).timeout(_timeout);
+    _ensureOk(res);
+    return AppUser.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  /// Decrements the user's trip-plan credit on the server. Returns the
+  /// updated user. Throws ApiException with statusCode 402 when no credits
+  /// remain.
+  Future<AppUser> consumeTripPlanCredit(String userId) async {
     final res = await _client
-        .post(
-          _u('/api/auth/login'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'email': email, 'password': password}),
-        )
+        .post(_u('/api/auth/$userId/consume-credit'))
         .timeout(_timeout);
     _ensureOk(res);
     return AppUser.fromJson(jsonDecode(res.body) as Map<String, dynamic>);

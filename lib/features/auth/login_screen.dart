@@ -13,6 +13,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/gradient_button.dart';
 
+/// Username-only sign-in. Each new account is granted 2 trip-planning
+/// credits, consumed every time the AI plans a trip in the chat.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -22,31 +24,18 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController(text: 'demo@lakbayph.app');
-  final _passwordCtrl = TextEditingController(text: 'demo1234');
-  final _nameCtrl = TextEditingController();
-  bool _isRegister = false;
-  bool _obscure = true;
+  final _usernameCtrl = TextEditingController();
 
   @override
   void dispose() {
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
-    _nameCtrl.dispose();
+    _usernameCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthStore>();
-    final ok = _isRegister
-        ? await auth.register(
-            _emailCtrl.text.trim(),
-            _passwordCtrl.text,
-            _nameCtrl.text.trim(),
-          )
-        : await auth.login(_emailCtrl.text.trim(), _passwordCtrl.text);
-
+    final ok = await auth.signIn(_usernameCtrl.text.trim());
     if (!mounted) return;
     if (ok) {
       context.read<NotificationsStore>().setUser(auth.user?.id);
@@ -54,20 +43,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) context.go('/home');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isRegister
-                ? 'Could not create account. Email may be taken.'
-                : 'Invalid email or password.',
-          ),
-        ),
+        const SnackBar(content: Text('Could not sign in. Try a different username.')),
       );
     }
-  }
-
-  Future<void> _continueAsGuest() async {
-    await context.read<AppState>().markOnboarded();
-    if (mounted) context.go('/home');
   }
 
   @override
@@ -140,12 +118,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 40),
-                  Text(
-                    _isRegister
-                        ? 'Create your\naccount.'
-                        : 'Welcome back to\nLakbayPH.',
-                    style: const TextStyle(
+                  const SizedBox(height: 48),
+                  const Text(
+                    'Pick a username\nto get started.',
+                    style: TextStyle(
                       color: Colors.white,
                       fontSize: 36,
                       height: 1.05,
@@ -160,9 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                   const SizedBox(height: 12),
                   Text(
-                    _isRegister
-                        ? 'Sign up to save trips, reviews, and offline maps.'
-                        : 'Sign in with your email to continue.',
+                    'No password, no email. Each account gets 2 free AI '
+                    'trip-planning chats.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.85),
                       fontSize: 14,
@@ -190,49 +165,37 @@ class _LoginScreenState extends State<LoginScreen> {
                           key: _formKey,
                           child: Column(
                             children: [
-                              if (_isRegister) ...[
-                                _AuthField(
-                                  controller: _nameCtrl,
-                                  label: 'Full name',
-                                  icon: LucideIcons.user,
-                                ),
-                                const SizedBox(height: 10),
-                              ],
-                              _AuthField(
-                                controller: _emailCtrl,
-                                label: 'Email',
-                                icon: LucideIcons.mail,
-                                keyboardType: TextInputType.emailAddress,
-                                validator: (v) {
-                                  if (v == null || v.trim().isEmpty) {
-                                    return 'Enter your email';
-                                  }
-                                  if (!v.contains('@')) {
-                                    return 'Invalid email';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 10),
-                              _AuthField(
-                                controller: _passwordCtrl,
-                                label: 'Password',
-                                icon: LucideIcons.lock,
-                                obscure: _obscure,
-                                suffix: IconButton(
-                                  icon: Icon(
-                                    _obscure
-                                        ? LucideIcons.eye
-                                        : LucideIcons.eyeOff,
-                                    color: AppColors.lightTextSecondary,
-                                    size: 18,
+                              TextFormField(
+                                controller: _usernameCtrl,
+                                textInputAction: TextInputAction.go,
+                                onFieldSubmitted: (_) => _submit(),
+                                style: const TextStyle(color: AppColors.lightText),
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  prefixIcon: const Icon(LucideIcons.user,
+                                      color: AppColors.lightTextSecondary, size: 18),
+                                  hintText: 'e.g. juan_traveler',
+                                  hintStyle: const TextStyle(
+                                      color: AppColors.lightTextSecondary),
+                                  labelText: 'Username',
+                                  labelStyle: const TextStyle(
+                                      color: AppColors.lightTextSecondary),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 14),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(
+                                        AppSpacing.radiusLg),
+                                    borderSide: BorderSide.none,
                                   ),
-                                  onPressed: () => setState(
-                                      () => _obscure = !_obscure),
                                 ),
                                 validator: (v) {
-                                  if (v == null || v.length < 4) {
-                                    return 'At least 4 characters';
+                                  final s = v?.trim() ?? '';
+                                  if (s.length < 2) {
+                                    return 'At least 2 characters';
+                                  }
+                                  if (s.length > 50) {
+                                    return 'Too long';
                                   }
                                   return null;
                                 },
@@ -240,51 +203,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: 14),
                               GradientButton(
                                 label: auth.isLoading
-                                    ? 'Please wait...'
-                                    : (_isRegister
-                                        ? 'Create account'
-                                        : 'Sign in'),
+                                    ? 'Signing you in...'
+                                    : 'Continue',
                                 icon: LucideIcons.arrowRight,
-                                onPressed:
-                                    auth.isLoading ? null : _submit,
-                              ),
-                              const SizedBox(height: 8),
-                              TextButton(
-                                onPressed: auth.isLoading
-                                    ? null
-                                    : () => setState(
-                                        () => _isRegister = !_isRegister),
-                                child: Text(
-                                  _isRegister
-                                      ? 'Have an account? Sign in'
-                                      : "Don't have an account? Register",
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const Divider(
-                                color: Colors.white24,
-                                height: 1,
-                              ),
-                              const SizedBox(height: 8),
-                              TextButton.icon(
-                                onPressed: auth.isLoading
-                                    ? null
-                                    : _continueAsGuest,
-                                icon: const Icon(
-                                  LucideIcons.arrowRight,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                                label: const Text(
-                                  'Continue as guest',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                                onPressed: auth.isLoading ? null : _submit,
                               ),
                             ],
                           ),
@@ -299,7 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   Center(
                     child: Text(
-                      'Demo: demo@lakbayph.app / demo1234',
+                      'New here? Just type any username — we will create the account for you.',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 11,
@@ -312,51 +235,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AuthField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final IconData icon;
-  final bool obscure;
-  final TextInputType? keyboardType;
-  final String? Function(String?)? validator;
-  final Widget? suffix;
-
-  const _AuthField({
-    required this.controller,
-    required this.label,
-    required this.icon,
-    this.obscure = false,
-    this.keyboardType,
-    this.validator,
-    this.suffix,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      validator: validator,
-      style: const TextStyle(color: AppColors.lightText),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white,
-        prefixIcon: Icon(icon, color: AppColors.lightTextSecondary, size: 18),
-        suffixIcon: suffix,
-        labelText: label,
-        labelStyle: const TextStyle(color: AppColors.lightTextSecondary),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          borderSide: BorderSide.none,
-        ),
       ),
     );
   }

@@ -17,6 +17,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ai_orb.dart';
+import '../../core/state/auth_store.dart';
 import '../../core/state/trips_store.dart';
 import '../../data/models/ai_message.dart';
 import '../../data/models/trip.dart';
@@ -75,6 +76,28 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Future<void> _send(String text) async {
     final t = text.trim();
     if (t.isEmpty || _isThinking) return;
+
+    // Each AI trip-planning message costs one credit. Each user has 2.
+    final auth = context.read<AuthStore>();
+    if (!auth.isAuthenticated) {
+      _showCreditMessage(
+        'Sign in to chat with the AI trip planner.',
+      );
+      return;
+    }
+    final outcome = await auth.consumeTripPlanCredit();
+    if (!mounted) return;
+    if (outcome == CreditOutcome.exhausted) {
+      _showCreditMessage(
+        "You've used all 2 free trip-planning chats. Upgrade to continue.",
+      );
+      return;
+    }
+    if (outcome == CreditOutcome.error) {
+      _showCreditMessage('Could not reach the credits service. Try again.');
+      return;
+    }
+
     setState(() {
       _messages.add(AiMessage(
         role: AiRole.user,
@@ -126,6 +149,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   void _clearChat() {
     setState(() => _messages.clear());
+  }
+
+  void _showCreditMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(LucideIcons.alertCircle, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: AppColors.warning,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _copyMessage(String text) {
@@ -264,20 +303,26 @@ class _AiChatScreenState extends State<AiChatScreen> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.brandGradient,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            'PRO',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
+                        Selector<AuthStore, int>(
+                          selector: (_, a) => a.creditsRemaining,
+                          builder: (_, credits, _) => Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              gradient: credits > 0
+                                  ? AppColors.brandGradient
+                                  : null,
+                              color: credits > 0 ? null : AppColors.danger,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              credits > 0 ? '$credits left' : '0 left',
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),

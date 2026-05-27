@@ -61,11 +61,10 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(e => e.Id);
-            entity.Property(e => e.Email).IsRequired().HasMaxLength(200);
-            entity.HasIndex(e => e.Email).IsUnique();
-            entity.Property(e => e.Name).HasMaxLength(100);
-            entity.Property(e => e.PasswordHash).IsRequired().HasMaxLength(500);
+            entity.Property(e => e.Username).IsRequired().HasMaxLength(50);
+            entity.HasIndex(e => e.Username).IsUnique();
             entity.Property(e => e.AvatarEmoji).HasMaxLength(10);
+            entity.Property(e => e.TripPlanCredits).HasDefaultValue(2);
         });
 
         // Configure Notification entity

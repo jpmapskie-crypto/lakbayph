@@ -56,9 +56,8 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<LakbayPH.Api.Data.AppDbContext>();
-        var authSvc = scope.ServiceProvider.GetRequiredService<LakbayPH.Api.Services.IAuthService>();
         logger.LogInformation("Applying migrations and seeding database...");
-        await LakbayPH.Api.Data.DbSeeder.SeedAsync(db, authSvc);
+        await LakbayPH.Api.Data.DbSeeder.SeedAsync(db);
         logger.LogInformation("Database seed complete.");
     }
     catch (Exception ex)

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LakbayPH.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+29d1166d845f8617956e527105c211ccba9c0091")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a53a5cd639a4e32a7635a652e1cca93eb726e76b")]
 [assembly: System.Reflection.AssemblyProductAttribute("LakbayPH.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LakbayPH.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

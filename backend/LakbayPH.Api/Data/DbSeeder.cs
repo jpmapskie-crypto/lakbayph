@@ -1,12 +1,11 @@
 using LakbayPH.Api.Models;
-using LakbayPH.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace LakbayPH.Api.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(AppDbContext db, IAuthService auth)
+    public static async Task SeedAsync(AppDbContext db)
     {
         await db.Database.MigrateAsync();
 
@@ -24,7 +23,7 @@ public static class DbSeeder
         }
         if (!await db.Users.AnyAsync())
         {
-            db.Users.AddRange(GetUsers(auth));
+            db.Users.AddRange(GetUsers());
         }
         if (!await db.Notifications.AnyAsync())
         {
@@ -33,32 +32,11 @@ public static class DbSeeder
         await db.SaveChangesAsync();
     }
 
-    private static List<User> GetUsers(IAuthService auth) => new()
+    private static List<User> GetUsers() => new()
     {
-        new User
-        {
-            Id = "u1",
-            Email = "demo@lakbayph.app",
-            Name = "Demo User",
-            PasswordHash = auth.HashPassword("demo1234"),
-            AvatarEmoji = "🧭",
-        },
-        new User
-        {
-            Id = "u2",
-            Email = "maria@lakbayph.app",
-            Name = "Maria S.",
-            PasswordHash = auth.HashPassword("maria1234"),
-            AvatarEmoji = "🌸",
-        },
-        new User
-        {
-            Id = "u3",
-            Email = "juan@lakbayph.app",
-            Name = "Juan dela Cruz",
-            PasswordHash = auth.HashPassword("juan1234"),
-            AvatarEmoji = "🧑‍💻",
-        },
+        new User { Id = "u1", Username = "demo", AvatarEmoji = "🧭" },
+        new User { Id = "u2", Username = "maria", AvatarEmoji = "🌸" },
+        new User { Id = "u3", Username = "juan", AvatarEmoji = "🧑‍💻" },
     };
 
     private static List<Notification> GetNotifications()

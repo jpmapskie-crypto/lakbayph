@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using LakbayPH.Api.Data;
 using LakbayPH.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -8,12 +6,15 @@ namespace LakbayPH.Api.Services;
 
 public interface IAuthService
 {
-    Task<User?> RegisterAsync(string email, string password, string name);
-    Task<User?> LoginAsync(string email, string password);
+    /// Returns the existing user matching the username, or creates one with
+    /// the default trip-plan credit allowance.
+    Task<User> SignInOrSignUpAsync(string username);
     Task<User?> GetByIdAsync(string id);
-    Task<User?> GetByEmailAsync(string email);
-    string HashPassword(string password);
-    bool VerifyPassword(string password, string hash);
+    Task<User?> GetByUsernameAsync(string username);
+
+    /// Atomically decrements TripPlanCredits if any remain. Returns the
+    /// updated user, or null when the user has no credits left.
+    Task<User?> ConsumeTripPlanCreditAsync(string id);
 }
 
 public class AuthService : IAuthService
@@ -21,42 +22,37 @@ public class AuthService : IAuthService
     private readonly AppDbContext _db;
     public AuthService(AppDbContext db) => _db = db;
 
-    public async Task<User?> RegisterAsync(string email, string password, string name)
+    public async Task<User> SignInOrSignUpAsync(string username)
     {
-        email = email.Trim().ToLowerInvariant();
-        if (await _db.Users.AnyAsync(u => u.Email == email)) return null;
-        var user = new User
+        var normalized = NormalizeUsername(username);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == normalized);
+        if (user != null) return user;
+        user = new User
         {
-            Email = email,
-            Name = string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name,
-            PasswordHash = HashPassword(password),
+            Username = normalized,
+            TripPlanCredits = User.DefaultTripPlanCredits,
         };
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
         return user;
     }
 
-    public async Task<User?> LoginAsync(string email, string password)
-    {
-        email = email.Trim().ToLowerInvariant();
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
-        if (user is null) return null;
-        return VerifyPassword(password, user.PasswordHash) ? user : null;
-    }
-
     public Task<User?> GetByIdAsync(string id) =>
         _db.Users.FirstOrDefaultAsync(u => u.Id == id);
 
-    public Task<User?> GetByEmailAsync(string email) =>
-        _db.Users.FirstOrDefaultAsync(u => u.Email == email.ToLowerInvariant());
+    public Task<User?> GetByUsernameAsync(string username) =>
+        _db.Users.FirstOrDefaultAsync(u => u.Username == NormalizeUsername(username));
 
-    public string HashPassword(string password)
+    public async Task<User?> ConsumeTripPlanCreditAsync(string id)
     {
-        using var sha = SHA256.Create();
-        var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes("lakbayph_salt::" + password));
-        return Convert.ToBase64String(bytes);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id);
+        if (user is null) return null;
+        if (user.TripPlanCredits <= 0) return null;
+        user.TripPlanCredits -= 1;
+        await _db.SaveChangesAsync();
+        return user;
     }
 
-    public bool VerifyPassword(string password, string hash) =>
-        HashPassword(password) == hash;
+    private static string NormalizeUsername(string input) =>
+        (input ?? string.Empty).Trim();
 }

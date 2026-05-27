@@ -28,6 +28,11 @@ Future<void> main() async {
   final authStore = AuthStore();
   final notificationsStore = NotificationsStore();
 
+  // Restore the previously signed-in user (if any) before mounting the app
+  // so the splash/router can decide where to send them.
+  await authStore.restore();
+  notificationsStore.setUser(authStore.user?.id);
+
   // Fire-and-forget initial loads. Screens still handle their own loading UI.
   unawaited(placesStore.load());
   unawaited(tripsStore.load());
