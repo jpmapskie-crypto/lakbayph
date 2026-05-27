@@ -1,27 +1,81 @@
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/providers/app_state.dart';
+import '../../core/state/auth_store.dart';
+import '../../core/state/notifications_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/gradient_button.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailCtrl = TextEditingController(text: 'demo@lakbayph.app');
+  final _passwordCtrl = TextEditingController(text: 'demo1234');
+  final _nameCtrl = TextEditingController();
+  bool _isRegister = false;
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final auth = context.read<AuthStore>();
+    final ok = _isRegister
+        ? await auth.register(
+            _emailCtrl.text.trim(),
+            _passwordCtrl.text,
+            _nameCtrl.text.trim(),
+          )
+        : await auth.login(_emailCtrl.text.trim(), _passwordCtrl.text);
+
+    if (!mounted) return;
+    if (ok) {
+      context.read<NotificationsStore>().setUser(auth.user?.id);
+      await context.read<AppState>().markOnboarded();
+      if (mounted) context.go('/home');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isRegister
+                ? 'Could not create account. Email may be taken.'
+                : 'Invalid email or password.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _continueAsGuest() async {
+    await context.read<AppState>().markOnboarded();
+    if (mounted) context.go('/home');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthStore>();
     return Scaffold(
       body: Stack(
         children: [
-          // Animated brand gradient background
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -52,9 +106,8 @@ class LoginScreen extends StatelessWidget {
               size: 260,
             ),
           ),
-          // Frosted glass card
           SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.screenH,
               ),
@@ -87,32 +140,36 @@ class LoginScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Spacer(),
-                  const Text(
-                    'Travel the Philippines\ncomfortably.',
-                    style: TextStyle(
+                  const SizedBox(height: 40),
+                  Text(
+                    _isRegister
+                        ? 'Create your\naccount.'
+                        : 'Welcome back to\nLakbayPH.',
+                    style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 38,
+                      fontSize: 36,
                       height: 1.05,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.8,
                     ),
-                  ).animate().fadeIn(duration: 600.ms).slideY(
+                  ).animate().fadeIn(duration: 500.ms).slideY(
                         begin: 0.2,
                         end: 0,
                         curve: Curves.easeOutCubic,
-                        duration: 600.ms,
+                        duration: 500.ms,
                       ),
                   const SizedBox(height: 12),
                   Text(
-                    'AI-powered routes · clean CRs · flood alerts · hidden gems.',
+                    _isRegister
+                        ? 'Sign up to save trips, reviews, and offline maps.'
+                        : 'Sign in with your email to continue.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 15,
+                      fontSize: 14,
                       height: 1.4,
                       fontWeight: FontWeight.w500,
                     ),
-                  ).animate(delay: 150.ms).fadeIn(duration: 500.ms),
+                  ),
                   const SizedBox(height: AppSpacing.xl),
                   ClipRRect(
                     borderRadius:
@@ -129,33 +186,112 @@ class LoginScreen extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.25),
                           ),
                         ),
-                        child: Column(
-                          children: [
-                            _GoogleSignInButton(
-                              onTap: () => _signInWithGoogle(context),
-                            ),
-                            const SizedBox(height: 10),
-                            _SocialButton(
-                              icon: LucideIcons.mail,
-                              label: 'Continue with Email',
-                              onTap: () => _complete(context),
-                            ),
-                            const SizedBox(height: 14),
-                            const Divider(
-                              color: Colors.white24,
-                              height: 1,
-                            ),
-                            const SizedBox(height: 12),
-                            GradientButton(
-                              label: 'Skip · Explore as guest',
-                              icon: LucideIcons.arrowRight,
-                              onPressed: () => _complete(context),
-                            ),
-                          ],
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            children: [
+                              if (_isRegister) ...[
+                                _AuthField(
+                                  controller: _nameCtrl,
+                                  label: 'Full name',
+                                  icon: LucideIcons.user,
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              _AuthField(
+                                controller: _emailCtrl,
+                                label: 'Email',
+                                icon: LucideIcons.mail,
+                                keyboardType: TextInputType.emailAddress,
+                                validator: (v) {
+                                  if (v == null || v.trim().isEmpty) {
+                                    return 'Enter your email';
+                                  }
+                                  if (!v.contains('@')) {
+                                    return 'Invalid email';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 10),
+                              _AuthField(
+                                controller: _passwordCtrl,
+                                label: 'Password',
+                                icon: LucideIcons.lock,
+                                obscure: _obscure,
+                                suffix: IconButton(
+                                  icon: Icon(
+                                    _obscure
+                                        ? LucideIcons.eye
+                                        : LucideIcons.eyeOff,
+                                    color: AppColors.lightTextSecondary,
+                                    size: 18,
+                                  ),
+                                  onPressed: () => setState(
+                                      () => _obscure = !_obscure),
+                                ),
+                                validator: (v) {
+                                  if (v == null || v.length < 4) {
+                                    return 'At least 4 characters';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              GradientButton(
+                                label: auth.isLoading
+                                    ? 'Please wait...'
+                                    : (_isRegister
+                                        ? 'Create account'
+                                        : 'Sign in'),
+                                icon: LucideIcons.arrowRight,
+                                onPressed:
+                                    auth.isLoading ? null : _submit,
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: auth.isLoading
+                                    ? null
+                                    : () => setState(
+                                        () => _isRegister = !_isRegister),
+                                child: Text(
+                                  _isRegister
+                                      ? 'Have an account? Sign in'
+                                      : "Don't have an account? Register",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const Divider(
+                                color: Colors.white24,
+                                height: 1,
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: auth.isLoading
+                                    ? null
+                                    : _continueAsGuest,
+                                icon: const Icon(
+                                  LucideIcons.arrowRight,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                                label: const Text(
+                                  'Continue as guest',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ).animate(delay: 300.ms).fadeIn(duration: 600.ms).slideY(
+                  ).animate(delay: 250.ms).fadeIn(duration: 500.ms).slideY(
                         begin: 0.15,
                         end: 0,
                         curve: Curves.easeOutCubic,
@@ -163,7 +299,7 @@ class LoginScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.lg),
                   Center(
                     child: Text(
-                      'By continuing you agree to our Terms & Privacy.',
+                      'Demo: demo@lakbayph.app / demo1234',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 11,
@@ -179,113 +315,47 @@ class LoginScreen extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _complete(BuildContext context) async {
-    await context.read<AppState>().markOnboarded();
-    if (context.mounted) context.go('/home');
-  }
-
-  Future<void> _signInWithGoogle(BuildContext context) async {
-    if (kIsWeb) {
-      // On web, google_sign_in requires a configured OAuth client ID via the
-      // <meta name="google-signin-client_id"> tag in web/index.html. Until
-      // that's provisioned, fall back to onboarding-only auth so the demo flow
-      // continues to work without throwing in the browser console.
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Web Google Sign-In not configured. Continuing as guest.',
-          ),
-        ),
-      );
-      await _complete(context);
-      return;
-    }
-    try {
-      final GoogleSignInAccount? account = await GoogleSignIn().signIn();
-      if (account != null) {
-        await _complete(context);
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Google Sign-In failed: $e')),
-        );
-      }
-    }
-  }
 }
 
-class _GoogleSignInButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _GoogleSignInButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        onTap: onTap,
-        child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              const Icon(LucideIcons.chrome, color: AppColors.lightText, size: 20),
-              const SizedBox(width: 12),
-              const Text(
-                'Continue with Google',
-                style: TextStyle(
-                  color: AppColors.lightText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  final IconData icon;
+class _AuthField extends StatelessWidget {
+  final TextEditingController controller;
   final String label;
-  final VoidCallback onTap;
-  const _SocialButton({
-    required this.icon,
+  final IconData icon;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final String? Function(String?)? validator;
+  final Widget? suffix;
+
+  const _AuthField({
+    required this.controller,
     required this.label,
-    required this.onTap,
+    required this.icon,
+    this.obscure = false,
+    this.keyboardType,
+    this.validator,
+    this.suffix,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        onTap: onTap,
-        child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.lightText, size: 20),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.lightText,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
+    return TextFormField(
+      controller: controller,
+      obscureText: obscure,
+      keyboardType: keyboardType,
+      validator: validator,
+      style: const TextStyle(color: AppColors.lightText),
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
+        prefixIcon: Icon(icon, color: AppColors.lightTextSecondary, size: 18),
+        suffixIcon: suffix,
+        labelText: label,
+        labelStyle: const TextStyle(color: AppColors.lightTextSecondary),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          borderSide: BorderSide.none,
         ),
       ),
     );

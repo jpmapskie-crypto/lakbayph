@@ -1,11 +1,12 @@
 using LakbayPH.Api.Models;
+using LakbayPH.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace LakbayPH.Api.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(AppDbContext db)
+    public static async Task SeedAsync(AppDbContext db, IAuthService auth)
     {
         await db.Database.MigrateAsync();
 
@@ -21,7 +22,105 @@ public static class DbSeeder
         {
             db.Reviews.AddRange(GetReviews());
         }
+        if (!await db.Users.AnyAsync())
+        {
+            db.Users.AddRange(GetUsers(auth));
+        }
+        if (!await db.Notifications.AnyAsync())
+        {
+            db.Notifications.AddRange(GetNotifications());
+        }
         await db.SaveChangesAsync();
+    }
+
+    private static List<User> GetUsers(IAuthService auth) => new()
+    {
+        new User
+        {
+            Id = "u1",
+            Email = "demo@lakbayph.app",
+            Name = "Demo User",
+            PasswordHash = auth.HashPassword("demo1234"),
+            AvatarEmoji = "🧭",
+        },
+        new User
+        {
+            Id = "u2",
+            Email = "maria@lakbayph.app",
+            Name = "Maria S.",
+            PasswordHash = auth.HashPassword("maria1234"),
+            AvatarEmoji = "🌸",
+        },
+        new User
+        {
+            Id = "u3",
+            Email = "juan@lakbayph.app",
+            Name = "Juan dela Cruz",
+            PasswordHash = auth.HashPassword("juan1234"),
+            AvatarEmoji = "🧑‍💻",
+        },
+    };
+
+    private static List<Notification> GetNotifications()
+    {
+        var now = DateTime.UtcNow;
+        return new()
+        {
+            new Notification
+            {
+                Id = "n1",
+                Kind = NotificationKind.Flood,
+                Title = "Flood alert · España Blvd",
+                Body = "Knee-deep flooding reported · reroute suggested.",
+                Unread = true,
+                CreatedAt = now.AddMinutes(-2),
+            },
+            new Notification
+            {
+                Id = "n2",
+                Kind = NotificationKind.Trip,
+                Title = "Continue your trip to BGC",
+                Body = "You're 12 min away from High Street. Tap to resume.",
+                Unread = true,
+                CreatedAt = now.AddMinutes(-12),
+            },
+            new Notification
+            {
+                Id = "n3",
+                Kind = NotificationKind.Comfort,
+                Title = "CR Verified · SM North 3F",
+                Body = "Maria S. just confirmed clean conditions (9.4 Comfort).",
+                Unread = false,
+                CreatedAt = now.AddMinutes(-34),
+            },
+            new Notification
+            {
+                Id = "n4",
+                Kind = NotificationKind.Ai,
+                Title = "Lakbay suggests a Sunday plan",
+                Body = "Antipolo + Sip & Gogh + Pinto Art Museum. 4h, ₱680.",
+                Unread = false,
+                CreatedAt = now.AddHours(-2),
+            },
+            new Notification
+            {
+                Id = "n5",
+                Kind = NotificationKind.Community,
+                Title = "You earned the \u201CCleanliness Sentinel\u201D badge",
+                Body = "+50 Comfort Points · Lv. 5 unlocked",
+                Unread = false,
+                CreatedAt = now.AddHours(-4),
+            },
+            new Notification
+            {
+                Id = "n6",
+                Kind = NotificationKind.System,
+                Title = "Offline Manila pack updated",
+                Body = "180 MB · refreshed with latest CR data.",
+                Unread = false,
+                CreatedAt = now.AddDays(-1),
+            },
+        };
     }
 
     private static List<Place> GetPlaces() => new()

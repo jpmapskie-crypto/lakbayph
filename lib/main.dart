@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import 'core/providers/app_state.dart';
 import 'core/router/app_router.dart';
+import 'core/state/auth_store.dart';
+import 'core/state/notifications_store.dart';
 import 'core/state/places_store.dart';
 import 'core/state/reviews_store.dart';
 import 'core/state/trips_store.dart';
@@ -23,11 +25,14 @@ Future<void> main() async {
   final placesStore = PlacesStore();
   final tripsStore = TripsStore();
   final reviewsStore = ReviewsStore();
+  final authStore = AuthStore();
+  final notificationsStore = NotificationsStore();
 
   // Fire-and-forget initial loads. Screens still handle their own loading UI.
   unawaited(placesStore.load());
   unawaited(tripsStore.load());
   unawaited(reviewsStore.load());
+  unawaited(notificationsStore.load());
 
   runApp(
     MultiProvider(
@@ -36,6 +41,8 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: placesStore),
         ChangeNotifierProvider.value(value: tripsStore),
         ChangeNotifierProvider.value(value: reviewsStore),
+        ChangeNotifierProvider.value(value: authStore),
+        ChangeNotifierProvider.value(value: notificationsStore),
       ],
       child: const LakbayApp(),
     ),

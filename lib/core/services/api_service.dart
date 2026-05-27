@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../../data/models/app_user.dart';
+import '../../data/models/notification_item.dart';
 import '../../data/models/place.dart';
 import '../../data/models/review.dart';
 import '../../data/models/trip.dart';
@@ -102,6 +104,72 @@ class ApiService {
         .timeout(_timeout);
     _ensureOk(res);
     return Review.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  // ---- Auth ------------------------------------------------------------
+
+  Future<AppUser> register({
+    required String email,
+    required String password,
+    String? name,
+  }) async {
+    final res = await _client
+        .post(
+          _u('/api/auth/register'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'email': email,
+            'password': password,
+            if (name != null) 'name': name,
+          }),
+        )
+        .timeout(_timeout);
+    _ensureOk(res);
+    return AppUser.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  Future<AppUser> login({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _client
+        .post(
+          _u('/api/auth/login'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(_timeout);
+    _ensureOk(res);
+    return AppUser.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  // ---- Notifications ---------------------------------------------------
+
+  Future<List<NotificationItem>> getNotifications({String? userId}) async {
+    final res = await _client
+        .get(_u('/api/notifications', {if (userId != null) 'userId': userId}))
+        .timeout(_timeout);
+    _ensureOk(res);
+    final list = jsonDecode(res.body) as List;
+    return list
+        .map((e) => NotificationItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final res =
+        await _client.post(_u('/api/notifications/$id/read')).timeout(_timeout);
+    _ensureOk(res);
+  }
+
+  Future<int> markAllNotificationsRead({String? userId}) async {
+    final res = await _client
+        .post(_u(
+            '/api/notifications/read-all', {if (userId != null) 'userId': userId}))
+        .timeout(_timeout);
+    _ensureOk(res);
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return (body['count'] as num?)?.toInt() ?? 0;
   }
 
   // ---- helpers ---------------------------------------------------------

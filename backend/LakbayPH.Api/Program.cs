@@ -24,6 +24,8 @@ builder.Services.AddScoped<IPlaceService, PlaceService>();
 builder.Services.AddScoped<ITripService, TripService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IAiService, AiService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 builder.Services.AddControllers();
 
@@ -54,8 +56,9 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<LakbayPH.Api.Data.AppDbContext>();
+        var authSvc = scope.ServiceProvider.GetRequiredService<LakbayPH.Api.Services.IAuthService>();
         logger.LogInformation("Applying migrations and seeding database...");
-        await LakbayPH.Api.Data.DbSeeder.SeedAsync(db);
+        await LakbayPH.Api.Data.DbSeeder.SeedAsync(db, authSvc);
         logger.LogInformation("Database seed complete.");
     }
     catch (Exception ex)
